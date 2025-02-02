@@ -47,16 +47,11 @@ class CookieResponse(BaseModel):
     cookies: Dict[str, str]
     user_agent: str
 
-
-class Header(BaseModel):
-    name: str
-    value: str
-
 class HTMLRequest(BaseModel):
     url: str
     retries: int = 5
     proxy: str = None
-    headers: List[Header] = []
+    headers: dict | str
 
 
 # Function to check if the URL is safe
@@ -114,7 +109,7 @@ async def get_cookies(url: str, retries: int = 5, proxy: str = None):
 
 
 # Endpoint to get HTML content and cookies
-@app.post("/html")
+@app.post("/json")
 async def get_html(request: HTMLRequest):
     if not is_safe_url(request.url):
         raise HTTPException(status_code=400, detail="Invalid URL")
@@ -122,9 +117,8 @@ async def get_html(request: HTMLRequest):
         page = bypass_cloudflare(request.url, request.retries, log, request.proxy)
         page.set.headers(request.headers)
         page.get(request.url)
-        raw_content = page.page_source
         cookies_json = {cookie.get("name", ""): cookie.get("value", " ") for cookie in page.cookies()}
-        response = Response(content=raw_content, media_type="text/plain")
+        response = Response(content=page.html, media_type="application/json")
         response.headers["cookies"] = json.dumps(cookies_json)
         response.headers["user_agent"] = page.user_agent
         page.quit()
