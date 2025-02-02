@@ -7,7 +7,7 @@ from CloudflareBypasser import CloudflareBypasser
 from DrissionPage import ChromiumPage, ChromiumOptions
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
-from typing import Dict
+from typing import Dict, List
 import argparse
 
 from pyvirtualdisplay import Display
@@ -46,6 +46,17 @@ app = FastAPI()
 class CookieResponse(BaseModel):
     cookies: Dict[str, str]
     user_agent: str
+
+
+class Header(BaseModel):
+    name: str
+    value: str
+
+class HTMLRequest(BaseModel):
+    url: str
+    retries: int = 5
+    proxy: str = None
+    headers: List[Header] = []
 
 
 # Function to check if the URL is safe
@@ -103,18 +114,20 @@ async def get_cookies(url: str, retries: int = 5, proxy: str = None):
 
 
 # Endpoint to get HTML content and cookies
-@app.get("/html")
-async def get_html(url: str, retries: int = 5, proxy: str = None):
-    if not is_safe_url(url):
+@app.post("/html")
+async def get_html(request: HTMLRequest):
+    if not is_safe_url(request.url):
         raise HTTPException(status_code=400, detail="Invalid URL")
     try:
-        driver = bypass_cloudflare(url, retries, log, proxy)
-        html = driver.html
-        cookies_json = {cookie.get("name", ""): cookie.get("value", " ") for cookie in driver.cookies()}
-        response = Response(content=html, media_type="text/html")
+        page = bypass_cloudflare(request.url, request.retries, log, request.proxy)
+        page.set.headers(request.headers)
+        page.get(request.url)
+        raw_content = page.page_source
+        cookies_json = {cookie.get("name", ""): cookie.get("value", " ") for cookie in page.cookies()}
+        response = Response(content=raw_content, media_type="text/plain")
         response.headers["cookies"] = json.dumps(cookies_json)
-        response.headers["user_agent"] = driver.user_agent
-        driver.quit()
+        response.headers["user_agent"] = page.user_agent
+        page.quit()
         return response
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
