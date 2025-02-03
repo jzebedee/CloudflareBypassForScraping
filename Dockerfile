@@ -1,5 +1,5 @@
 # Use the official Ubuntu image as the base image
-FROM --platform=linux/amd64 ubuntu:22.04
+FROM ubuntu:22.04
 
 # Set environment variables to avoid interactive prompts during build
 ENV DEBIAN_FRONTEND=noninteractive
@@ -33,14 +33,14 @@ RUN apt-get update && \
         && rm -rf /var/lib/apt/lists/*
 
 # Add Google Chrome repository and install Google Chrome
-RUN wget -q -O /usr/share/keyrings/google-chrome.gpg https://dl.google.com/linux/linux_signing_key.pub && \
-    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list && \
-    apt-get update --allow-insecure-repositories && \
-    apt-get install -y --allow-unauthenticated google-chrome-stable
+RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor | tee /etc/apt/trusted.gpg.d/google.gpg >/dev/null && \
+    echo "deb [arch=amd64 signed-by=/etc/apt/trusted.gpg.d/google.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list && \
+    apt-get update && \
+    apt-get install -y google-chrome-stable=132.0.6834.159-1
 
 # Install Python dependencies including pyvirtualdisplay
-RUN pip3 install --upgrade pip
-RUN pip3 install pyvirtualdisplay
+RUN pip3 install --upgrade pip && \
+  pip3 install pyvirtualdisplay
 
 # Set up a working directory
 WORKDIR /app
@@ -49,8 +49,8 @@ WORKDIR /app
 COPY . .
 
 # Install Python dependencies
-RUN pip3 install -r requirements.txt
-RUN pip3 install -r server_requirements.txt
+RUN pip3 install -r requirements.txt && \
+  pip3 install -r server_requirements.txt
 
 # Expose the port for remote debugging
 EXPOSE 9222
