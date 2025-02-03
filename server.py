@@ -47,13 +47,6 @@ class CookieResponse(BaseModel):
     cookies: Dict[str, str]
     user_agent: str
 
-class HTMLRequest(BaseModel):
-    url: str
-    retries: int = 5
-    proxy: str = None
-    headers: dict | str
-
-
 # Function to check if the URL is safe
 def is_safe_url(url: str) -> bool:
     parsed_url = urlparse(url)
@@ -107,16 +100,29 @@ async def get_cookies(url: str, retries: int = 5, proxy: str = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
-# Endpoint to get HTML content and cookies
-@app.post("/json")
-async def get_html(request: HTMLRequest):
-    if not is_safe_url(request.url):
+# Endpoint to get cookies
+@app.get("/cookies_raw")
+async def get_cookies(url: str, retries: int = 5, proxy: str = None):
+    if not is_safe_url(url):
         raise HTTPException(status_code=400, detail="Invalid URL")
     try:
-        page = bypass_cloudflare(request.url, request.retries, log, request.proxy)
-        page.set.headers(request.headers)
-        page.get(request.url)
+        driver = bypass_cloudflare(url, retries, log, proxy)
+        #cookies = {cookie.get("name", ""): cookie.get("value", " ") for cookie in driver.cookies()}
+        #user_agent = driver.user_agent
+        cookies = json.dumps(driver.cookies())
+        driver.quit()
+        return Response(content=cookies, media_type="application/json")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Endpoint to get HTML content and cookies
+@app.get("/processing-times")
+async def get_processing_times():
+    try:
+        url = "https://egov.uscis.gov/processing-times/"
+        retries = 2
+
+        page = bypass_cloudflare(url, retries, log)
         cookies_json = {cookie.get("name", ""): cookie.get("value", " ") for cookie in page.cookies()}
         response = Response(content=page.html, media_type="application/json")
         response.headers["cookies"] = json.dumps(cookies_json)
