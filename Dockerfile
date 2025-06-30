@@ -1,5 +1,5 @@
 # Use the official Ubuntu image as the base image
-FROM ubuntu:22.04
+FROM ubuntu:24.04
 
 # Set environment variables to avoid interactive prompts during build
 ENV DEBIAN_FRONTEND=noninteractive
@@ -36,11 +36,9 @@ RUN apt-get update && \
 RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor | tee /etc/apt/trusted.gpg.d/google.gpg >/dev/null && \
     echo "deb [arch=amd64 signed-by=/etc/apt/trusted.gpg.d/google.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list && \
     apt-get update && \
-    apt-get install -y google-chrome-stable=132.0.6834.159-1
-
-# Install Python dependencies including pyvirtualdisplay
-RUN pip3 install --upgrade pip && \
-  pip3 install pyvirtualdisplay
+    apt-get install -y google-chrome-stable=136.0.7103.113-1 && \
+    # Python system deps
+    apt-get install -y python3-venv python3-pyvirtualdisplay
 
 # Set up a working directory
 WORKDIR /app
@@ -49,8 +47,10 @@ WORKDIR /app
 COPY . .
 
 # Install Python dependencies
-RUN pip3 install -r requirements.txt && \
-  pip3 install -r server_requirements.txt
+RUN python3 -m venv --system-site-packages .venv && \
+  .venv/bin/pip install --upgrade pip && \
+  .venv/bin/pip install -r requirements.txt && \
+  .venv/bin/pip install -r server_requirements.txt
 
 # Expose the port for remote debugging
 EXPOSE 9222
@@ -59,5 +59,5 @@ EXPOSE 9222
 EXPOSE 8000
 
 # Default command
-CMD ["python3", "server.py"]
+CMD [".venv/bin/python", "server.py"]
 
