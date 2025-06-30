@@ -204,6 +204,37 @@ async def get_cookies(url: str, retries: int = 5, proxy: str = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+# Endpoint to get cookies
+@app.get("/cookies_raw")
+async def get_cookies_raw(url: str, retries: int = 5, proxy: str = None):
+    if not is_safe_url(url):
+        raise HTTPException(status_code=400, detail="Invalid URL")
+    try:
+        driver = bypass_cloudflare(url, retries, log, proxy)
+        #cookies = {cookie.get("name", ""): cookie.get("value", " ") for cookie in driver.cookies()}
+        #user_agent = driver.user_agent
+        cookies = json.dumps(driver.cookies())
+        driver.quit()
+        return Response(content=cookies, media_type="application/json")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Endpoint to get HTML content and cookies
+@app.get("/processing-times")
+async def get_processing_times():
+    try:
+        url = "https://egov.uscis.gov/processing-times/"
+        retries = 2
+
+        page = bypass_cloudflare(url, retries, log)
+        cookies_json = {cookie.get("name", ""): cookie.get("value", " ") for cookie in page.cookies()}
+        response = Response(content=page.html, media_type="application/json")
+        response.headers["cookies"] = json.dumps(cookies_json)
+        response.headers["user_agent"] = page.user_agent
+        page.quit()
+        return response
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 # Endpoint to get HTML content and cookies
 @app.get("/html")
