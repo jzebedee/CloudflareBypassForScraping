@@ -36,10 +36,11 @@ RUN apt-get update && \
         && rm -rf /var/lib/apt/lists/*
 
 # Add Google Chrome repository and install Google Chrome
+ARG CHROME_VERSION=138.0.7204.49-1
 RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor | tee /etc/apt/trusted.gpg.d/google.gpg >/dev/null && \
     echo "deb [arch=amd64 signed-by=/etc/apt/trusted.gpg.d/google.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list && \
     apt-get update && \
-    apt-get install -y google-chrome-stable=136.0.7103.113-1
+    apt-get install -y google-chrome-stable=${CHROME_VERSION}
 
 # Install Python dependencies including pyvirtualdisplay
 RUN pip3 install --upgrade pip
