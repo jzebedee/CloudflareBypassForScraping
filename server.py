@@ -17,7 +17,7 @@ import uvicorn
 import atexit
 
 # Check if running in Docker mode
-DOCKER_MODE = os.getenv("DOCKERMODE", "false").lower() == "true"
+DOCKER_MODE = os.getenv("DOCKER_MODE", "false").lower() == "true"
 
 SERVER_PORT = int(os.getenv("SERVER_PORT", 8000))
 
@@ -196,10 +196,10 @@ async def get_cookies(url: str, retries: int = 5, proxy: str = None):
     if not is_safe_url(url):
         raise HTTPException(status_code=400, detail="Invalid URL")
     try:
-        driver = bypass_cloudflare(url, retries, log, proxy)
-        cookies = {cookie.get("name", ""): cookie.get("value", " ") for cookie in driver.cookies()}
-        user_agent = driver.user_agent
-        driver.quit()
+        page = bypass_cloudflare(url, retries, log, proxy)
+        cookies = {cookie.get("name", ""): cookie.get("value", " ") for cookie in page.cookies()}
+        user_agent = page.user_agent
+        page.quit()
         return CookieResponse(cookies=cookies, user_agent=user_agent)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -210,11 +210,11 @@ async def get_cookies_raw(url: str, retries: int = 5, proxy: str = None):
     if not is_safe_url(url):
         raise HTTPException(status_code=400, detail="Invalid URL")
     try:
-        driver = bypass_cloudflare(url, retries, log, proxy)
+        page = bypass_cloudflare(url, retries, log, proxy)
         #cookies = {cookie.get("name", ""): cookie.get("value", " ") for cookie in driver.cookies()}
         #user_agent = driver.user_agent
-        cookies = json.dumps(driver.cookies())
-        driver.quit()
+        cookies = json.dumps(page.cookies())
+        page.quit()
         return Response(content=cookies, media_type="application/json")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -242,13 +242,13 @@ async def get_html(url: str, retries: int = 5, proxy: str = None):
     if not is_safe_url(url):
         raise HTTPException(status_code=400, detail="Invalid URL")
     try:
-        driver = bypass_cloudflare(url, retries, log, proxy)
-        html = driver.html
-        cookies_json = {cookie.get("name", ""): cookie.get("value", " ") for cookie in driver.cookies()}
+        page = bypass_cloudflare(url, retries, log, proxy)
+        html = page.html
+        cookies_json = {cookie.get("name", ""): cookie.get("value", " ") for cookie in page.cookies()}
         response = Response(content=html, media_type="text/html")
         response.headers["cookies"] = json.dumps(cookies_json)
-        response.headers["user_agent"] = driver.user_agent
-        driver.quit()
+        response.headers["user_agent"] = page.user_agent
+        page.quit()
         return response
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
