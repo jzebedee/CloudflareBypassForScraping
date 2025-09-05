@@ -1,39 +1,18 @@
 # Use an image with a desktop environment
-FROM kasmweb/desktop:1.16.0-rolling-daily AS base
+FROM ubuntu:22.04 AS base
 
 # Set environment variables to avoid interactive prompts during build
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Install necessary packages for Xvfb and pyvirtualdisplay
-        # python3 \
-        # python3-pip \
 USER root
 RUN apt-get update && \
     apt-get install -y \
-        wget \
-        gnupg \
-        ca-certificates \
-        libx11-xcb1 \
-        libxcomposite1 \
-        libxdamage1 \
-        libxrandr2 \
-        libxss1 \
-        libxtst6 \
-        libnss3 \
-        libatk-bridge2.0-0 \
-        libgtk-3-0 \
-        x11-apps \
-        fonts-liberation \
-        libappindicator3-1 \
-        libu2f-udev \
-        libvulkan1 \
-        libdrm2 \
-        xdg-utils \
-        xvfb \
-        libasound2 \
-        libcurl4 \
-        libgbm1 \
-        && rm -rf /var/lib/apt/lists/*
+      wget curl gnupg libgconf-2-4 ca-certificates xvfb dbus dbus-x11 build-essential \
+      gconf-service libasound2 libatk1.0-0 libc6 libcairo2 libcurl4-gnutls-dev libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgcc1 libgconf-2-4 libgdk-pixbuf2.0-0 libglib2.0-0 libgtk-3-0 libnspr4 libpango-1.0-0 libpangocairo-1.0-0 libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6 ca-certificates fonts-liberation libappindicator1 libnss3 lsb-release xdg-utils fonts-arphic-ukai fonts-arphic-uming fonts-ipafont-mincho fonts-ipafont-gothic fonts-unfonts-core fonts-wqy-zenhei fonts-thai-tlwg fonts-kacst fonts-noto unzip \
+      libgbm1 libvulkan1 fonts-ipafont-gothic fonts-wqy-zenhei fonts-thai-tlwg fonts-kacst fonts-freefont-ttf libxss1 \
+      --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
 
 # Add Google Chrome repository and install Google Chrome
 #ARG CHROME_VERSION=138.0.7204.183-1
@@ -50,15 +29,29 @@ RUN wget -q -O /tmp/chrome.deb \
   && apt-get install -f \
   && rm /tmp/chrome.deb
 
-# 
 FROM base AS final
-USER kasm-user
 
-# Set up a working directory
+# Create non-root user with fixed UID/GID
+RUN groupadd -g 1001 chromeuser \
+    && useradd -u 1001 -g 1001 -m -s /bin/bash chromeuser
+
+# Set up app directory and permissions
 WORKDIR /app
+RUN chown -R 1001:1001 /app
+
+# Fix perms
+RUN mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
+RUN dbus-uuidgen > /etc/machine-id
+
+# Switch to non-root user (using numeric UID/GID)
+USER 1001:1001
+
+# Set environment variables
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD true
+ENV DISPLAY :99
 
 # Copy application files
-COPY . .
+COPY *.py *.sh *.toml *.lock ./
 
 # Install uv
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
@@ -67,10 +60,13 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 RUN uv sync --locked
 
 # Copy and set up startup script
-COPY --chmod=+x docker_startup.sh /
+COPY --chmod=+x docker_startup.sh ./
+
+# Set docker mode
+ENV DOCKER_MODE=true
 
 # Set the entrypoint directly to the startup script
-ENTRYPOINT ["/docker_startup.sh"]
+ENTRYPOINT ["/app/docker_startup.sh"]
 
 # Expose the port for the FastAPI server
 EXPOSE 8000
