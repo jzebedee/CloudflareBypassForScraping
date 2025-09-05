@@ -264,7 +264,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     display = None
     
-    if args.headless or DOCKER_MODE:
+    if args.headless:
         display = Display(visible=0, size=(1920, 1080))
         display.start()
         
