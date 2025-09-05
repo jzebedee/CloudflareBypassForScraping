@@ -15,13 +15,15 @@ RUN apt-get update && \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
 
 # Add Google Chrome repository and install Google Chrome
-#ARG CHROME_VERSION=138.0.7204.183-1
-ARG CHROME_VERSION=132.0.6834.83-1
+
 # RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor | tee /etc/apt/trusted.gpg.d/google.gpg >/dev/null && \
 #     echo "deb [arch=amd64 signed-by=/etc/apt/trusted.gpg.d/google.gpg] http://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list && \
 #     apt-get update && \
 #     apt-get install -y google-chrome-stable
 #     #apt-get install -y google-chrome-stable=${CHROME_VERSION}
+
+#ARG CHROME_VERSION=138.0.7204.183-1
+ARG CHROME_VERSION=132.0.6834.159-1
 ARG CHROME_URL=https://mirror.cs.uchicago.edu/google-chrome/pool/main/g/google-chrome-stable/google-chrome-stable_${CHROME_VERSION}_amd64.deb
 RUN wget -q -O /tmp/chrome.deb \
   ${CHROME_URL} \
