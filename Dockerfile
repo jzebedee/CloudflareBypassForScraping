@@ -24,7 +24,7 @@ RUN apt-get update && \
 
 #ARG CHROME_VERSION=138.0.7204.183-1
 ARG CHROME_VERSION=132.0.6834.159-1
-ARG CHROME_URL=https://mirror.cs.uchicago.edu/google-chrome/pool/main/g/google-chrome-stable/google-chrome-stable_${CHROME_VERSION}_amd64.deb
+ARG CHROME_URL=https://github.com/NDViet/google-chrome-stable/releases/download/132.0.6834.159-1/google-chrome-stable_${CHROME_VERSION}_amd64.deb
 RUN wget -q -O /tmp/chrome.deb \
   ${CHROME_URL} \
   && dpkg -i /tmp/chrome.deb \
