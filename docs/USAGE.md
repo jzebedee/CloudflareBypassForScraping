@@ -18,9 +18,11 @@ docker run -p 8000:8000 ghcr.io/sarperavci/cloudflarebypassforscraping:latest
 
 ### Manual
 ```bash
-pip install -r server_requirements.txt
-python server.py
+uv sync --no-dev
+uv run --no-sync python server.py
 ```
+
+For development and tests, run `uv sync` to include the `dev` dependency group.
 
 `server.py` accepts `--host`, `--port`, `--workers`, and `--log-level`.
 

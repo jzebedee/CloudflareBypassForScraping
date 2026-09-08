@@ -1,13 +1,16 @@
 FROM ubuntu:rolling
 
+# Copy the standalone uv binary for dependency resolution and installation.
+COPY --from=ghcr.io/astral-sh/uv:0.12.10 /uv /uvx /usr/local/bin/
+
 ENV DEBIAN_FRONTEND=noninteractive
 ENV CLOAKBROWSER_AUTO_UPDATE=false
 ENV PYTHONUNBUFFERED=1
+ENV UV_NO_CACHE=1
 
 USER root
 RUN apt-get update && apt-get install -y \
-    python3-pip \
-    python3-venv \
+    python3 \
     wget \
     curl \
     ca-certificates \
@@ -37,18 +40,24 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY . .
 
-RUN chmod +x /app/docker-entrypoint.sh
-RUN chown -R ubuntu:ubuntu /app
+# Install locked runtime dependencies before copying the application source.
+# The explicit system interpreter matches Ubuntu's /usr/bin/python3 layout and
+# avoids creating a project environment in the image.
+COPY pyproject.toml uv.lock ./
+RUN uv export --locked --no-dev --no-emit-project --format requirements.txt \
+        --output-file /tmp/runtime-requirements.txt \
+    && uv pip install --system --break-system-packages --python /usr/bin/python3 \
+        --requirement /tmp/runtime-requirements.txt \
+    && rm /tmp/runtime-requirements.txt
+
+COPY . .
+RUN uv pip install --system --break-system-packages --python /usr/bin/python3 --no-deps .
+
+RUN chmod +x /app/docker-entrypoint.sh \
+    && chown -R ubuntu:ubuntu /app
 
 USER ubuntu
-
-RUN python3 -m venv /app/venv
-ENV PATH="/app/venv/bin:$PATH"
-
-RUN pip install --upgrade pip
-RUN pip install --no-cache-dir -r server_requirements.txt
 
 # Download the patched stealth Chromium into the ubuntu user's cache
 RUN python3 -c "import cloakbrowser; print(cloakbrowser.ensure_binary())"

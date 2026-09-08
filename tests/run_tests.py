@@ -97,7 +97,7 @@ def main():
         )
     except subprocess.CalledProcessError:
         print("pytest is not installed!")
-        print("Install test requirements with: pip install -r tests/test-requirements.txt")
+        print("Install test requirements with: uv sync")
         return 1
 
     server_process = None
