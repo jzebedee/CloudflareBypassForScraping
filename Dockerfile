@@ -60,7 +60,11 @@ RUN chmod +x /app/docker-entrypoint.sh \
 USER ubuntu
 
 # Download the patched stealth Chromium into the ubuntu user's cache
-RUN python3 -c "import cloakbrowser; print(cloakbrowser.ensure_binary())"
+ARG CLOAKBROWSER_LICENSE_KEY
+ENV CLOAKBROWSER_LICENSE_KEY=${CLOAKBROWSER_LICENSE_KEY}
+RUN mkdir -p ~/.cloakbrowser/ && \
+  echo "${CLOAKBROWSER_LICENSE_KEY}" > ~/.cloakbrowser/license.key && \
+  python3 -c "import cloakbrowser; print(cloakbrowser.ensure_binary())"
 
 # Browser must run headed for managed Turnstile; the entrypoint provides Xvfb
 CMD ["/app/docker-entrypoint.sh"]
