@@ -20,7 +20,7 @@ RUN mkdir -p /out/lib && find /opt/brave.com/brave/locales -type f ! -name 'en-U
     && cp -a --parents /etc/fonts /usr/share/fonts/truetype/liberation /usr/share/fontconfig /usr/bin/tini /out/lib/
 
 FROM python:3.12-slim
-COPY --from=ghcr.io/astral-sh/uv:0.12.10 /uv /uvx /usr/local/bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /uvx /usr/local/bin/
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 UV_NO_CACHE=1
 COPY --from=brave /out/lib/ /
 COPY --from=brave /opt/brave.com/brave /opt/brave.com/brave
