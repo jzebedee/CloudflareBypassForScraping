@@ -1,28 +1,10 @@
 # Cloudflare Bypass for Scraping
 
-> ⭐ **Thank you for 1,800+ stars!** Introducing **Version 2.0** with enhanced request mirroring, improved caching and better reliability for bypassing Cloudflare protection.
+> ⭐ **Thank you for 2,500+ stars!** Introducing **Version 3.0**: a reusable pool of headless Brave browsers driven by DrissionPage, per-request proxies (HTTP, HTTPS, SOCKS) without restarting the browser, faster Turnstile solving, a `/fetch` endpoint for files, optional `x-auth-token` auth and a lighter Docker image.
 
-Bypass Cloudflare protection with ease. Supports cookie generation and request mirroring for any HTTP method. 
+Bypass Cloudflare protection with ease. Supports cookie generation, Turnstile token generation, and request mirroring for any HTTP method. 
 
 ## Sponsors
-
-### IPcook
-
-<a href="https://www.ipcook.com/?ref=00JF84&utm_source=github&utm_medium=referral&utm_campaign=sarperavci"><img src="https://github.com/user-attachments/assets/859ab3de-fc53-491f-948e-e2d3f5066a18" /></a>
-
-**Need Reliable Proxies? [IPcook](https://www.ipcook.com/?ref=00JF84&utm_source=github&utm_medium=referral&utm_campaign=sarperavci) Has Got You Covered**
-
-- 🔄 Monthly Plans with Auto-Renewal
-- 🚀 99.99% Uptime
-- ⚡ Avg. Response Time < 0.5s
-- 📶 Up to 100K Concurrent Connections
-- 🌍 55M+ IPs Across 185+ Locations
-- ♻️ IP Rotation Per Request
-- 🔒 Up to 10 Sub-accounts
-- 🛟 24/7 Premium Support
-
-🎁 [Start with a FREE 100MB Trial](https://www.ipcook.com/?ref=00JF84&utm_source=github&utm_medium=referral&utm_campaign=sarperavci)
-💸 Use code `WELCOME20` for 20% OFF
 
 ### Scrape.do
 
@@ -38,34 +20,50 @@ One line of code. Instant data access
 
 [Claim your free trial](https://scrape.do/?utm_source=github&utm_medium=cfbypass)
 
-### BirdProxies
+### IPnivo
 
-<a href="https://birdproxies.com/t/sarperavci"><img src="https://github.com/user-attachments/assets/cac81306-49ea-44ae-b2bc-c16622803a99" /></a>
+<a href="https://www.ipnivo.com/?utm_source=github&utm_medium=sponsorship&utm_campaign=sarperavci"><img src="https://github.com/sarperavci/CloudflareBypassForScraping/releases/download/sponsor-assets/ipnivo-banner.png" /></a>
 
-[BirdProxies](https://birdproxies.com/t/sarperavci) — Hey, we built BirdProxies because proxies shouldn't be complicated or overpriced. Fast residential and ISP proxies in 195+ locations, fair pricing, and real support. Try our FlappyBird game on the landing page for free data!
+[IPnivo](https://www.ipnivo.com/?utm_source=github&utm_medium=sponsorship&utm_campaign=sarperavci): Residential proxies with IP rotation. Spread requests across a large pool, stay under per-IP rate limits, and see fewer CAPTCHAs.
 
-- Discord: [https://discord.com/invite/birdproxies](https://discord.com/invite/birdproxies)
+- 🏠 Real and clean residential IPs
+- 🌍 Country, state, city, and ASN-level targeting
+- 🔄 Flexible IP rotation and sticky sessions
+- 🔌 HTTP(S) and SOCKS5 support with high concurrency
 
-### RapidProxy
+Works with CloudflareBypass via proxy / `x-proxy`.
 
-<a href="https://www.rapidproxy.io/?ref=sarperavci"><img src="https://github.com/user-attachments/assets/6d3819b8-7065-4bd4-bda7-b06e0fe04477" /></a>
+[Power your web scraping from $0.28/GB →](https://www.ipnivo.com/?utm_source=github&utm_medium=sponsorship&utm_campaign=sarperavci)
 
-[RapidProxy](https://www.rapidproxy.io/?ref=sarperavci) – Power Your Data with Premium Proxies
+### Swiftproxy
 
-🎁 Try proxies [for free](https://www.rapidproxy.io/?ref=sarperavci) + Use code **RAPID10** for 10% OFF
+<a href="https://www.swiftproxy.net/?ref=sarperavci"><img src="https://github.com/sarperavci/CloudflareBypassForScraping/releases/download/sponsor-assets/swiftproxy-banner.png" /></a>
 
-- 90M+ IPs in 200+ countries & regions
-- No expiration on traffic — use anytime, no pressure
-- Unlimited concurrency for maximum performance
-- Starting from just $0.65/GB — built for scale
-- City-level targeting for precise geo access
-- Flexible session control tailored to your needs
-- Enterprise-grade speed & reliability
-- Built for large-scale automation
+[Swiftproxy](https://www.swiftproxy.net/?ref=sarperavci): Global residential proxies for web scraping. Access websites across 220+ locations with 90M+ clean residential IPs.
 
-**💡 Built for Growth** — Whether you're scaling scraping operations, running automation, or accessing global content, RapidProxy delivers the speed, stability, and flexibility you need to grow without limits.
+- 🏠 Clean residential IPs with country, state, and city-level targeting
+- 🔄 Flexible IP rotation and sticky sessions
+- 🔌 HTTP(S) and SOCKS5 support, ideal for web scraping and Cloudflare-protected website access
 
-👉 [Start your free trial today](https://www.rapidproxy.io/?ref=sarperavci)
+Non-expiring residential proxy traffic. Free testing available, with 10% off using code `PROXY90`.
+
+[Power your web scraping with Swiftproxy →](https://www.swiftproxy.net/?ref=sarperavci)
+
+### FlewIP
+
+<a href="https://flewip.com/?utm_source=sarperavci&utm_medium=referral&utm_campaign=sarperavci"><img src="https://github.com/sarperavci/CloudflareBypassForScraping/releases/download/sponsor-assets/flewip-banner.png" /></a>
+
+[FlewIP](https://flewip.com/?utm_source=sarperavci&utm_medium=referral&utm_campaign=sarperavci) provides fast, reliable proxies for web scraping across 190+ countries. Stable connections, affordable prices, seamless data collection.
+
+Scrape more. Spend less.
+
+- 💰 Residential Proxies from $0.18/GB
+- 🌐 Static ISP Proxies at $5/IP/month
+- 🔄 Automatic IP Rotation & Sticky Sessions
+- ⚡ Stable, High-Speed Connections
+- 🎁 Free Trial Available
+
+[Power your web scraping with FlewIP →](https://flewip.com/?utm_source=sarperavci&utm_medium=referral&utm_campaign=sarperavci)
 
 ---
 
@@ -84,7 +82,7 @@ curl "http://localhost:8000/api/data" -H "x-hostname: cf-protected-website.com"
 
 # How it works
 
-Two ways to get past Cloudflare, both powered by a real stealth browser (a patched Chromium via CloakBrowser).
+Two ways to get past Cloudflare, both powered by a pool of real Brave browsers driven by DrissionPage and reused across requests.
 
 ## 🍪 Cookie generation — `/cookies`
 
@@ -140,6 +138,39 @@ clears **both** obstacles at once: the JavaScript challenge and TLS
 fingerprinting — with no browser needed on your side.
 
 Use this when you want a drop-in proxy that "just works" for any HTTP method.
+
+## 🛡️ Turnstile token generation — `/turnstile`
+
+Generate Cloudflare Turnstile clearance tokens on-demand for target websites:
+
+```bash
+curl "http://localhost:8000/turnstile?url=https://example.com/login&sitekey=0x4AAAAAA..."
+```
+
+Or via `POST`:
+
+```bash
+curl -X POST "http://localhost:8000/turnstile" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/login",
+    "sitekey": "0x4AAAAAA...",
+    "action": "login",
+    "proxy": "http://user:pass@host:port"
+  }'
+```
+
+```json
+{
+  "token": "0.csb.XXXX.DUMMY.TOKEN.XXXX...",
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)...",
+  "elapsed_time": 1.45,
+  "sitekey": "0x4AAAAAA...",
+  "url": "https://example.com/login"
+}
+```
+
+Instead of loading heavy, bloated web pages, it intercepts navigation at the CDP network layer and injects a clean, widget-only page for the target domain into a runtime Brave browser. Interactive Turnstile checkboxes are clicked automatically inside shadow roots and iframes.
 
 See **[docs/USAGE.md](docs/USAGE.md)** for control headers, the `/html`
 endpoint, and more.

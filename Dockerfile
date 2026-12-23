@@ -1,70 +1,54 @@
-FROM ubuntu:rolling
-
-# Copy the standalone uv binary for dependency resolution and installation.
-COPY --from=ghcr.io/astral-sh/uv:0.12.10 /uv /uvx /usr/local/bin/
-
+FROM python:3.12-slim AS brave
 ENV DEBIAN_FRONTEND=noninteractive
-ENV CLOAKBROWSER_AUTO_UPDATE=false
-ENV PYTHONUNBUFFERED=1
-ENV UV_NO_CACHE=1
+# builder only: the final image gets Brave plus just the shared libs it loads, not the full GTK/X apt closure
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
+    && curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg \
+        https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" \
+        > /etc/apt/sources.list.d/brave-browser-release.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends brave-browser fonts-liberation tini
+# collect only the shared libs Brave links against, plus NSS modules it dlopens at runtime
+RUN mkdir -p /out/lib && find /opt/brave.com/brave/locales -type f ! -name 'en-US.pak' -delete \
+    && for bin in /opt/brave.com/brave/brave /opt/brave.com/brave/chrome_crashpad_handler /opt/brave.com/brave/*.so; do \
+         ldd "$bin" 2>/dev/null | awk '/=> \//{print $3}'; done | sort -u > /tmp/libs \
+    && (ls /usr/lib/*-linux-gnu/libsoftokn3.so /usr/lib/*-linux-gnu/libfreebl*.so /usr/lib/*-linux-gnu/libnssckbi.so \
+          /usr/lib/*-linux-gnu/nss/*.so 2>/dev/null >> /tmp/libs || true) \
+    && grep -v -e '/libc\.so' -e '/libm\.so' -e 'ld-linux' -e '/libpthread' -e '/libdl\.' -e '/librt\.' /tmp/libs \
+       | xargs -n1 realpath | sort -u | xargs -I{} cp -L --parents {} /out/lib/ \
+    && cp -a --parents /etc/fonts /usr/share/fonts/truetype/liberation /usr/share/fontconfig /usr/bin/tini /out/lib/
 
-USER root
-RUN apt-get update && apt-get install -y \
-    python3 \
-    wget \
-    curl \
-    ca-certificates \
-    xvfb \
-    fonts-liberation \
-    fonts-noto-color-emoji \
-    libnss3 \
-    libnspr4 \
-    libatk1.0-0 \
-    libatk-bridge2.0-0 \
-    libcups2 \
-    libdrm2 \
-    libxkbcommon0 \
-    libxcomposite1 \
-    libxdamage1 \
-    libxfixes3 \
-    libxrandr2 \
-    libgbm1 \
-    libpango-1.0-0 \
-    libcairo2 \
-    libasound2t64 \
-    libatspi2.0-0 \
-    libx11-6 \
-    libxcb1 \
-    libxext6 \
-    libgtk-3-0 \
-    && rm -rf /var/lib/apt/lists/*
-
+FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:0.12.10 /uv /uvx /usr/local/bin/
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 UV_NO_CACHE=1
+COPY --from=brave /out/lib/ /
+COPY --from=brave /opt/brave.com/brave /opt/brave.com/brave
+# fail the build, not the first request, if Brave can't start with the trimmed library set
+RUN ldconfig && useradd --create-home --uid 1000 app \
+    && ! ldd /opt/brave.com/brave/brave | grep "not found" \
+    && /opt/brave.com/brave/brave --version
 WORKDIR /app
+ARG INSTALL_TEST_DEPS=0
+COPY pyproject.toml uv.lock README.md ./
+COPY cf_bypasser cf_bypasser
+RUN if [ "$INSTALL_TEST_DEPS" = "1" ]; then \
+        uv export --locked --no-emit-project --format requirements.txt --output-file /tmp/requirements.txt; \
+    else \
+        uv export --locked --no-dev --no-emit-project --format requirements.txt --output-file /tmp/requirements.txt; \
+    fi \
+    && uv pip install --system --python /usr/local/bin/python --requirement /tmp/requirements.txt \
+    && rm /tmp/requirements.txt
+COPY server.py healthcheck.py ./
+# the cookie cache file is written next to the app
+RUN chown -R app:app /app
+ENV CF_BROWSER_PATH=/opt/brave.com/brave/brave CF_HEADLESS=true CF_BROWSER_NO_SANDBOX=true CF_BROWSERS=3 PORT=8000
+USER app
+EXPOSE 8000
 
-# Install locked runtime dependencies before copying the application source.
-# The explicit system interpreter matches Ubuntu's /usr/bin/python3 layout and
-# avoids creating a project environment in the image.
-COPY pyproject.toml uv.lock ./
-RUN uv export --locked --no-dev --no-emit-project --format requirements.txt \
-        --output-file /tmp/runtime-requirements.txt \
-    && uv pip install --system --break-system-packages --python /usr/bin/python3 \
-        --requirement /tmp/runtime-requirements.txt \
-    && rm /tmp/runtime-requirements.txt
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD python healthcheck.py
 
-COPY . .
-RUN uv pip install --system --break-system-packages --python /usr/bin/python3 --no-deps .
-
-RUN chmod +x /app/docker-entrypoint.sh \
-    && chown -R ubuntu:ubuntu /app
-
-USER ubuntu
-
-# Download the patched stealth Chromium into the ubuntu user's cache
-ARG CLOAKBROWSER_LICENSE_KEY
-ENV CLOAKBROWSER_LICENSE_KEY=${CLOAKBROWSER_LICENSE_KEY}
-RUN mkdir -p ~/.cloakbrowser/ && \
-  echo "${CLOAKBROWSER_LICENSE_KEY}" > ~/.cloakbrowser/license.key && \
-  python3 -c "import cloakbrowser; print(cloakbrowser.ensure_binary())"
-
-# Browser must run headed for managed Turnstile; the entrypoint provides Xvfb
-CMD ["/app/docker-entrypoint.sh"]
+# tini as PID 1 reaps Brave helper processes re-parented on every browser restart.
+# args pass through: docker run IMAGE --browsers 5 (change the port with -e PORT=9000)
+ENTRYPOINT ["/usr/bin/tini", "--", "python", "server.py"]

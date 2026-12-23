@@ -19,7 +19,8 @@ on:
     - cron: '0 2 * * *'
 
 env:
-  CLOAKBROWSER_AUTO_UPDATE: "false"
+  CF_HEADLESS: "true"
+  CF_BROWSER_PATH: /usr/bin/brave-browser
 
 jobs:
   test:
@@ -45,24 +46,17 @@ jobs:
     - name: Install system dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y xvfb fonts-liberation fonts-noto-color-emoji lsb-release \
-          libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
-          libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 \
-          libpango-1.0-0 libcairo2 libasound2t64 libatspi2.0-0 libx11-6 libxcb1 \
-          libxext6 libgtk-3-0
+        sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+        echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/brave-browser-release.list
+        sudo apt-get update && sudo apt-get install -y --no-install-recommends brave-browser fonts-liberation
 
     - name: Install project dependencies
       run: |
         uv sync --locked --dev
 
-    - name: Download CloakBrowser binary
+    - name: Run unit tests (no real browser)
       run: |
-        uv run --no-sync python -c "import cloakbrowser; print(cloakbrowser.ensure_binary())"
-
-    - name: Start Xvfb
-      run: |
-        Xvfb :99 -screen 0 1920x1080x24 &
-        echo "DISPLAY=:99" >> $GITHUB_ENV
+        uv run --no-sync pytest -c tests/pytest.ini tests -m "not live" -v --tb=short --timeout=120
 
     - name: Show installed packages
       run: |
@@ -83,8 +77,8 @@ jobs:
         uv run --no-sync python server.py &
         SERVER_PID=$!
         echo "SERVER_PID=$SERVER_PID" >> $GITHUB_ENV
-        sleep 10
-        curl -f http://localhost:8000/cache/stats || exit 1
+        for i in $(seq 1 60); do curl -fs http://localhost:8000/browsers && break; sleep 1; done
+        curl -f http://localhost:8000/browsers || exit 1
 
     - name: Run Server Endpoint Tests
       run: |
@@ -135,25 +129,16 @@ jobs:
         python-version: '3.12'
         enable-cache: true
 
-    - name: Install project dependencies
+    - name: Install system dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y xvfb fonts-liberation fonts-noto-color-emoji lsb-release \
-          libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
-          libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 \
-          libpango-1.0-0 libcairo2 libasound2t64 libatspi2.0-0 libx11-6 libxcb1 \
-          libxext6 libgtk-3-0
+        sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+        echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/brave-browser-release.list
+        sudo apt-get update && sudo apt-get install -y --no-install-recommends brave-browser fonts-liberation
+
+    - name: Install project dependencies
+      run: |
         uv sync --locked --dev
-
-    - name: Download CloakBrowser binary
-      run: |
-        uv run --no-sync python -c "import cloakbrowser; print(cloakbrowser.ensure_binary())"
-
-    - name: Start Xvfb
-      run: |
-        Xvfb :99 -screen 0 1920x1080x24 &
-        echo "DISPLAY=:99" >> $GITHUB_ENV
-
     - name: Run Quick Tests
       run: |
         uv run --no-sync pytest -c tests/pytest.ini tests/test_cookies.py::test_single_cookie_generation -v
@@ -176,25 +161,16 @@ jobs:
         python-version: '3.12'
         enable-cache: true
 
-    - name: Install project dependencies
+    - name: Install system dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y xvfb fonts-liberation fonts-noto-color-emoji lsb-release \
-          libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
-          libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 \
-          libpango-1.0-0 libcairo2 libasound2t64 libatspi2.0-0 libx11-6 libxcb1 \
-          libxext6 libgtk-3-0
+        sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+        echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/brave-browser-release.list
+        sudo apt-get update && sudo apt-get install -y --no-install-recommends brave-browser fonts-liberation
+
+    - name: Install project dependencies
+      run: |
         uv sync --locked --dev
-
-    - name: Download CloakBrowser binary
-      run: |
-        uv run --no-sync python -c "import cloakbrowser; print(cloakbrowser.ensure_binary())"
-
-    - name: Start Xvfb
-      run: |
-        Xvfb :99 -screen 0 1920x1080x24 &
-        echo "DISPLAY=:99" >> $GITHUB_ENV
-
     - name: Test Parallel Cookie Generation
       run: |
         uv run --no-sync pytest -c tests/pytest.ini tests/test_cookies.py -k "parallel" -v --timeout=120
