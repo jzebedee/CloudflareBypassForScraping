@@ -59,6 +59,8 @@ Brave's own telemetry/update hosts (`brave.com`, `bravesoftware.com`, `brave.sof
 
 ## Proxies
 
+Set `CF_DEFAULT_PROXY` to a proxy URL to use it by default for browser and mirrored requests. An explicit `proxy` query parameter, Turnstile POST field, or `x-proxy` header overrides it. If unset, requests without an explicit proxy connect directly.
+
 Every request runs in its own disposable browser context, so each request can use a different proxy (`proxy=` query param or `x-proxy` header) without restarting the browser. Plain `http://host:port` proxies are handed to the browser directly; proxies with credentials (`http://user:pass@host:port`) and SOCKS proxies go through a small relay on `127.0.0.1`, because the browser can't authenticate per-context proxies itself. A request with an invalid or unreachable proxy fails; it never falls back to a direct connection.
 
 ## Example

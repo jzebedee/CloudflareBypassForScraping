@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 from contextlib import asynccontextmanager
 from typing import Optional, AsyncGenerator
@@ -102,6 +103,7 @@ def setup_routes(app: FastAPI):
         if _validate_request(request, url, proxy):
             return await mirror_request(request, "cookies", get_mirror())
 
+        proxy = proxy or os.environ.get("CF_DEFAULT_PROXY") or None
         try:
             start_time = time.time()
             logger.info(f"Getting cookies for {url} (retries: {retries}, proxy: {'yes' if proxy else 'no'})")
@@ -141,6 +143,7 @@ def setup_routes(app: FastAPI):
         if _validate_request(request, url, proxy):
             return await mirror_request(request, "html", get_mirror())
 
+        proxy = proxy or os.environ.get("CF_DEFAULT_PROXY") or None
         try:
             start_time = time.time()
             logger.info(f"Getting HTML content for {url} (retries: {retries}, proxy: {'yes' if proxy else 'no'})")
@@ -186,6 +189,7 @@ def setup_routes(app: FastAPI):
         if _validate_request(request, url, proxy):
             return await mirror_request(request, "fetch", get_mirror())
 
+        proxy = proxy or os.environ.get("CF_DEFAULT_PROXY") or None
         try:
             start_time = time.time()
             data = await bypasser.fetch_bytes(url, proxy, bypass_cache=bypassCookieCache)
@@ -295,7 +299,7 @@ def setup_routes(app: FastAPI):
                 action=turnstile_req.action,
                 cdata=turnstile_req.cdata,
                 pagedata=turnstile_req.pagedata,
-                proxy=turnstile_req.proxy,
+                proxy=turnstile_req.proxy or os.environ.get("CF_DEFAULT_PROXY") or None,
             )
             if not data or not data.get("token"):
                 raise HTTPException(status_code=500, detail="Failed to solve Cloudflare Turnstile challenge")
@@ -351,7 +355,7 @@ def setup_routes(app: FastAPI):
                 action=action,
                 cdata=cdata,
                 pagedata=pagedata,
-                proxy=proxy,
+                proxy=proxy or os.environ.get("CF_DEFAULT_PROXY") or None,
             )
             if not data or not data.get("token"):
                 raise HTTPException(status_code=500, detail="Failed to solve Cloudflare Turnstile challenge")
@@ -423,6 +427,7 @@ def setup_routes(app: FastAPI):
                     detail="x-proxy must start with http://, https://, socks4://, or socks5://"
                 )
 
+            proxy = proxy or os.environ.get("CF_DEFAULT_PROXY") or None
             request_path = f"/{path}" if path else "/"
             logger.info(f"Mirroring {request.method} request to {hostname}{request_path}")
             if proxy:

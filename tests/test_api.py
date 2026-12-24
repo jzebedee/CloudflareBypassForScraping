@@ -33,6 +33,57 @@ def api(monkeypatch, tmp_path):
         yield c
 
 
+@pytest.mark.parametrize("endpoint,method", [
+    ("/cookies", "get_or_generate_cookies"),
+    ("/html", "get_or_generate_html"),
+    ("/fetch", "fetch_bytes"),
+    ("/turnstile", "get_turnstile_token"),
+])
+def test_default_proxy_and_request_override(api, monkeypatch, endpoint, method):
+    monkeypatch.setenv("CF_DEFAULT_PROXY", "http://127.0.0.1:1055")
+    seen = []
+
+    async def fake(self, *args, **kwargs):
+        seen.append(kwargs.get("proxy") if method == "get_turnstile_token" else args[1])
+        return {
+            "cookies": {}, "user_agent": "UA", "html": "ok", "url": "https://example.com",
+            "body": b"ok", "content_type": "text/plain", "status_code": 200,
+            "token": "token", "elapsed_time": 0.1,
+        }
+
+    monkeypatch.setattr(CFBypasser, method, fake)
+    params = {"url": "https://example.com"}
+    if endpoint == "/turnstile":
+        params["sitekey"] = "sitekey"
+    assert api.get(endpoint, params=params).status_code == 200
+    assert api.get(endpoint, params={**params, "proxy": "http://override:8080"}).status_code == 200
+    assert seen == ["http://127.0.0.1:1055", "http://override:8080"]
+
+
+def test_default_proxy_for_mirror_and_turnstile_post(api, monkeypatch):
+    monkeypatch.setenv("CF_DEFAULT_PROXY", "http://127.0.0.1:1055")
+    seen = []
+
+    async def mirror(self, **kwargs):
+        seen.append(kwargs["proxy"])
+        return 200, {}, b"ok"
+
+    async def turnstile(self, **kwargs):
+        seen.append(kwargs["proxy"])
+        return {"token": "token", "user_agent": "UA", "elapsed_time": 0.1}
+
+    monkeypatch.setattr(RequestMirror, "mirror_request", mirror)
+    monkeypatch.setattr(CFBypasser, "get_turnstile_token", turnstile)
+    for headers in ({"x-hostname": "example.com"},
+                    {"x-hostname": "example.com", "x-proxy": "http://override:8080"}):
+        assert api.get("/resource", headers=headers).status_code == 200
+    body = {"url": "https://example.com", "sitekey": "sitekey"}
+    assert api.post("/turnstile", json=body).status_code == 200
+    assert api.post("/turnstile", json={**body, "proxy": "http://override:8080"}).status_code == 200
+    assert seen == ["http://127.0.0.1:1055", "http://override:8080",
+                    "http://127.0.0.1:1055", "http://override:8080"]
+
+
 def test_browsers_endpoint(api):
     body = api.get("/browsers").json()
     assert body["total"] == pool_mod.BROWSER_COUNT
